@@ -10,6 +10,7 @@ class Database:
         cursor = self.conn.cursor()
         # Drop existing table to apply new schema if needed (in dev)
         # cursor.execute("DROP TABLE IF EXISTS orders") 
+        cursor.execute("DROP TABLE IF EXISTS users")
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS orders (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -27,7 +28,10 @@ class Database:
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS users (
                 user_id INTEGER PRIMARY KEY,
-                language TEXT DEFAULT 'uz'
+                language TEXT DEFAULT 'uz',
+                name TEXT,
+                phone TEXT,
+                location TEXT
             )
         """)
         self.conn.commit()
@@ -50,6 +54,29 @@ class Database:
             ON CONFLICT(user_id) DO UPDATE SET language = EXCLUDED.language
         """, (user_id, lang))
         self.conn.commit()
+
+    def update_user_info(self, user_id, name, phone, location):
+        cursor = self.conn.cursor()
+        cursor.execute("""
+            INSERT INTO users (user_id, name, phone, location) VALUES (?, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET 
+                name = EXCLUDED.name,
+                phone = EXCLUDED.phone,
+                location = EXCLUDED.location
+        """, (user_id, name, phone, location))
+        self.conn.commit()
+
+    def get_user_info(self, user_id):
+        cursor = self.conn.cursor()
+        cursor.execute("SELECT name, phone, location FROM users WHERE user_id = ?", (user_id,))
+        row = cursor.fetchone()
+        if row:
+            return {
+                'name': row[0] or "Noma'lum",
+                'phone': row[1] or "Noma'lum",
+                'location': row[2] or "Noma'lum"
+            }
+        return {'name': "Noma'lum", 'phone': "Noma'lum", 'location': "Noma'lum"}
 
     def get_user_lang(self, user_id):
         cursor = self.conn.cursor()

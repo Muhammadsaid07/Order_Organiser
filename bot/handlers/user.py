@@ -40,6 +40,9 @@ async def process_user_reply(message: Message, state: FSMContext):
     data = await state.get_data()
     original_message = data.get('original_message', '...')
     
+    # Fetch user info for admin
+    user_info = db.get_user_info(user_id)
+    
     # Check if this is a reply to a broadcast
     is_broadcast = TRANSLATIONS['uz']['broadcast_msg_prefix'].strip() in original_message
     
@@ -47,6 +50,9 @@ async def process_user_reply(message: Message, state: FSMContext):
     
     admin_msg = TRANSLATIONS['uz'][template].format(
         user_id=user_id,
+        name=user_info['name'],
+        phone=user_info['phone'],
+        location=user_info['location'],
         original_message=original_message,
         message=reply_text
     )
@@ -248,6 +254,14 @@ async def confirm_order(callback: CallbackQuery, state: FSMContext):
         user_id=callback.from_user.id,
         order_type=data['order_type'],
         details=data['details_formatted'],
+        name=data['name'],
+        phone=data['phone'],
+        location=data['location']
+    )
+    
+    # Update user info in users table for future replies
+    db.update_user_info(
+        user_id=callback.from_user.id,
         name=data['name'],
         phone=data['phone'],
         location=data['location']
